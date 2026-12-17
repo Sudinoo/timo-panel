@@ -40,7 +40,7 @@ function require_authenticated_admin(TimoMysql $mysql): array
 {
     $admin = resolve_authenticated_admin($mysql);
     if ($admin === null) {
-        flash_set('info', 'Please sign in to access the Timo Admin Panel.');
+        flash_set('info', __('auth.require_login'));
         redirect_to('login.php');
     }
     return $admin;

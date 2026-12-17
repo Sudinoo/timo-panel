@@ -46,6 +46,7 @@ final class TimoMysql
               `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
               `username` VARCHAR(64) NOT NULL,
               `display_name` VARCHAR(120) NOT NULL DEFAULT '',
+              `telegram_id` VARCHAR(32) NULL DEFAULT NULL,
               `password_hash` VARCHAR(255) NOT NULL,
               `role` ENUM('superadmin', 'admin') NOT NULL DEFAULT 'admin',
               `is_active` TINYINT(1) NOT NULL DEFAULT 1,
@@ -92,6 +93,20 @@ final class TimoMysql
         foreach ($statements as $sql) {
             $this->pdo->exec($sql);
         }
+
+        $this->ensureAdminTelegramColumn();
+    }
+
+    public function ensureAdminTelegramColumn(): void
+    {
+        try {
+            $stmt = $this->pdo->query("SHOW COLUMNS FROM `timo_admins` LIKE 'telegram_id'");
+            if ($stmt !== false && $stmt->fetch() === false) {
+                $this->pdo->exec("ALTER TABLE `timo_admins` ADD COLUMN `telegram_id` VARCHAR(32) NULL DEFAULT NULL AFTER `display_name`");
+            }
+        } catch (Throwable) {
+            // Safe ignore if database user lacks ALTER privilege on pre-existing table
+        }
     }
 
     public function countAdmins(): int
@@ -105,13 +120,21 @@ final class TimoMysql
         }
     }
 
+    public function countActiveSuperadmins(): int
+    {
+        $stmt = $this->pdo->query("SELECT COUNT(*) AS cnt FROM `timo_admins` WHERE role = 'superadmin' AND is_active = 1");
+        $row = $stmt->fetch();
+        return (int)($row['cnt'] ?? 0);
+    }
+
     /**
      * @return array<string, mixed>|null
      */
     public function findAdminByUsername(string $username): ?array
     {
+        $this->ensureAdminTelegramColumn();
         $stmt = $this->pdo->prepare(
-            'SELECT id, username, display_name, password_hash, role, is_active, last_login_at, created_at
+            'SELECT id, username, display_name, telegram_id, password_hash, role, is_active, last_login_at, created_at
              FROM `timo_admins`
              WHERE username = :username
              LIMIT 1'
@@ -126,8 +149,9 @@ final class TimoMysql
      */
     public function findAdminById(int $id): ?array
     {
+        $this->ensureAdminTelegramColumn();
         $stmt = $this->pdo->prepare(
-            'SELECT id, username, display_name, role, is_active, last_login_at, created_at
+            'SELECT id, username, display_name, telegram_id, role, is_active, last_login_at, created_at
              FROM `timo_admins`
              WHERE id = :id
              LIMIT 1'
@@ -142,8 +166,9 @@ final class TimoMysql
      */
     public function listAdmins(): array
     {
+        $this->ensureAdminTelegramColumn();
         $stmt = $this->pdo->query(
-            'SELECT id, username, display_name, role, is_active, last_login_at, created_at
+            'SELECT id, username, display_name, telegram_id, role, is_active, last_login_at, created_at
              FROM `timo_admins`
              ORDER BY id ASC'
         );
@@ -154,21 +179,70 @@ final class TimoMysql
         string $username,
         string $displayName,
         string $plainPassword,
-        string $role = 'admin'
+        string $role = 'admin',
+        ?string $telegramId = null
     ): int {
+        $this->ensureAdminTelegramColumn();
         $normalizedRole = $role === 'superadmin' ? 'superadmin' : 'admin';
         $hash = password_hash($plainPassword, PASSWORD_DEFAULT);
+        $cleanTgId = ($telegramId !== null && trim($telegramId) !== '') ? trim($telegramId) : null;
         $stmt = $this->pdo->prepare(
-            'INSERT INTO `timo_admins` (username, display_name, password_hash, role, is_active)
-             VALUES (:username, :display_name, :password_hash, :role, 1)'
+            'INSERT INTO `timo_admins` (username, display_name, telegram_id, password_hash, role, is_active)
+             VALUES (:username, :display_name, :telegram_id, :password_hash, :role, 1)'
         );
         $stmt->execute([
             ':username' => $username,
             ':display_name' => $displayName !== '' ? $displayName : $username,
+            ':telegram_id' => $cleanTgId,
             ':password_hash' => $hash,
             ':role' => $normalizedRole,
         ]);
         return (int)$this->pdo->lastInsertId();
+    }
+
+    public function updateAdminDetails(
+        int $adminId,
+        string $displayName,
+        string $role,
+        ?string $telegramId,
+        ?string $newPlainPassword = null
+    ): void {
+        $this->ensureAdminTelegramColumn();
+        $normalizedRole = $role === 'superadmin' ? 'superadmin' : 'admin';
+        $cleanTgId = ($telegramId !== null && trim($telegramId) !== '') ? trim($telegramId) : null;
+        if ($newPlainPassword !== null && $newPlainPassword !== '') {
+            $hash = password_hash($newPlainPassword, PASSWORD_DEFAULT);
+            $stmt = $this->pdo->prepare(
+                'UPDATE `timo_admins`
+                 SET display_name = :display_name, telegram_id = :telegram_id, role = :role, password_hash = :hash
+                 WHERE id = :id'
+            );
+            $stmt->execute([
+                ':display_name' => $displayName,
+                ':telegram_id' => $cleanTgId,
+                ':role' => $normalizedRole,
+                ':hash' => $hash,
+                ':id' => $adminId,
+            ]);
+        } else {
+            $stmt = $this->pdo->prepare(
+                'UPDATE `timo_admins`
+                 SET display_name = :display_name, telegram_id = :telegram_id, role = :role
+                 WHERE id = :id'
+            );
+            $stmt->execute([
+                ':display_name' => $displayName,
+                ':telegram_id' => $cleanTgId,
+                ':role' => $normalizedRole,
+                ':id' => $adminId,
+            ]);
+        }
+    }
+
+    public function deleteAdmin(int $adminId): void
+    {
+        $stmt = $this->pdo->prepare('DELETE FROM `timo_admins` WHERE id = :id');
+        $stmt->execute([':id' => $adminId]);
     }
 
     public function updateLastLogin(int $adminId): void

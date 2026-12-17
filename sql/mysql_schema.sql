@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS `timo_admins` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `username` VARCHAR(64) NOT NULL,
   `display_name` VARCHAR(120) NOT NULL DEFAULT '',
+  `telegram_id` VARCHAR(32) NULL DEFAULT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
   `role` ENUM('superadmin', 'admin') NOT NULL DEFAULT 'admin',
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,

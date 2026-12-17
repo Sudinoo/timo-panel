@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('TIMO_ADMIN_ROOT', dirname(__DIR__));
-define('TIMO_ADMIN_VERSION', '1.0.0');
+define('TIMO_ADMIN_VERSION', '1.5.0');
 
 // Prevent leaking stack traces or DB secrets to the browser on shared hosting.
 @ini_set('display_errors', '0');
@@ -234,7 +234,7 @@ function mask_secret(string $value): string
     $trimmed = trim($value);
     $len = strlen($trimmed);
     if ($len === 0) {
-        return 'Not set';
+        return function_exists('__') ? __('common.not_set') : 'Not set';
     }
     if ($len <= 10) {
         return str_repeat('*', $len);
@@ -281,3 +281,5 @@ function format_timestamp(?string $iso, string $timezone = 'Asia/Tehran'): strin
         return $iso;
     }
 }
+
+require_once __DIR__ . '/i18n.php';

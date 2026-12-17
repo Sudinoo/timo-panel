@@ -6,6 +6,7 @@ require_once __DIR__ . '/includes/mysql.php';
 require_once __DIR__ . '/includes/auth.php';
 
 start_secure_session();
+$lang = init_i18n();
 
 $config = load_config();
 if ($config === null) {
@@ -19,7 +20,7 @@ try {
     }
 } catch (Throwable) {
     http_response_code(500);
-    echo 'Database connection failed. Check config.php settings.';
+    echo e(__('app.db_unavailable'));
     exit;
 }
 
@@ -37,11 +38,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ip = client_ip();
 
     if (!verify_csrf($_POST['_csrf'] ?? null)) {
-        $error = 'Security token expired. Refresh the page and try again.';
+        $error = __('login.err_csrf');
     } elseif ($usernameValue === '' || $password === '') {
-        $error = 'Enter both username and password.';
+        $error = __('login.err_empty');
     } elseif ($mysql->isRateLimited($ip, $usernameValue, 5, 15)) {
-        $error = 'Too many failed login attempts. Please wait 15 minutes before trying again.';
+        $error = __('login.err_rate_limit');
         $mysql->logAudit(null, $usernameValue, 'login_rate_limited', $ip, [], $ip);
     } else {
         $admin = $mysql->findAdminByUsername($usernameValue);
@@ -57,6 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             $_SESSION['timo_admin_id'] = (int)$admin['id'];
             $_SESSION['timo_last_activity'] = time();
+            $_SESSION['timo_lang'] = $lang;
             unset($_SESSION['_csrf_token']);
             csrf_token();
 
@@ -64,34 +66,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $mysql->recordLoginAttempt($ip, $usernameValue, false);
             $mysql->logAudit(null, $usernameValue, 'login_failed', $ip, [], $ip);
-            $error = 'Invalid username or password.';
+            $error = __('login.err_invalid');
         }
     }
 }
 
-$panelTitle = (string)($config['panel_title'] ?? 'Timo Bot Admin');
+$rawPanelTitle = trim((string)($config['panel_title'] ?? ''));
+$panelTitle = ($rawPanelTitle === '' || $rawPanelTitle === 'Timo Bot Admin')
+    ? __('app.default_title')
+    : $rawPanelTitle;
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="<?= e($lang) ?>" dir="<?= e(html_dir()) ?>" data-theme="<?= e(current_theme()) ?>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign In — <?= e($panelTitle) ?></title>
+  <title><?= e(__('login.page_title')) ?> — <?= e($panelTitle) ?></title>
+  <?= theme_head_script() ?>
+  <?php if ($lang === 'fa'): ?>
+    <link rel="preload" href="<?= e(app_url('font/Webfonts/fonts/woff2/YekanBakh-Regular.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="<?= e(app_url('font/Webfonts/fonts/woff2/YekanBakh-Bold.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+  <?php endif; ?>
   <link rel="stylesheet" href="<?= e(asset_url('assets/style.css')) ?>">
 </head>
 <body>
   <main class="auth-shell">
     <section class="auth-card">
+      <div class="auth-toolbar">
+        <?= render_lang_switcher() ?>
+        <?= render_theme_toggle() ?>
+      </div>
+
       <div class="brand-row">
         <div class="brand-badge">T</div>
         <div>
           <h1 class="brand-title"><?= e($panelTitle) ?></h1>
-          <p class="brand-sub">Sign in to manage verified users, auto-replies, and broadcasts.</p>
+          <p class="brand-sub"><?= e(__('login.subtitle')) ?></p>
         </div>
       </div>
 
       <?php if ($flash !== null): ?>
-        <div class="alert alert-<?= e($flash['type'] === 'success' ? 'success' : 'info') ?>">
+        <div class="alert alert-<?= e($flash['type'] === 'success' ? 'success' : ($flash['type'] === 'error' ? 'error' : 'info')) ?>">
           <?= e($flash['message']) ?>
         </div>
       <?php endif; ?>
@@ -103,16 +118,22 @@ $panelTitle = (string)($config['panel_title'] ?? 'Timo Bot Admin');
       <form method="post" action="<?= e(app_url('login.php')) ?>">
         <?= csrf_field() ?>
         <div class="form-group">
-          <label class="form-label" for="username">Username</label>
-          <input class="input mono" id="username" name="username" type="text" required autocomplete="username" value="<?= e($usernameValue) ?>">
+          <label class="form-label" for="username"><?= e(__('login.username')) ?></label>
+          <input class="input mono" dir="ltr" id="username" name="username" type="text" required autocomplete="username" value="<?= e($usernameValue) ?>">
         </div>
         <div class="form-group">
-          <label class="form-label" for="password">Password</label>
-          <input class="input" id="password" name="password" type="password" required autocomplete="current-password">
+          <label class="form-label" for="password"><?= e(__('login.password')) ?></label>
+          <div class="pw-field">
+            <input class="input" dir="ltr" id="password" name="password" type="password" required autocomplete="current-password">
+            <button class="pw-toggle-btn" type="button" data-pw-toggle="password" aria-label="<?= e(__('common.show_pw')) ?>" data-label-show="<?= e(__('common.show_pw')) ?>" data-label-hide="<?= e(__('common.hide_pw')) ?>">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
-        <button class="btn btn-primary btn-block" type="submit">Sign In</button>
+        <button class="btn btn-primary btn-block" type="submit"><?= e(__('login.submit')) ?></button>
       </form>
     </section>
   </main>
+  <script src="<?= e(asset_url('assets/app.js')) ?>"></script>
 </body>
 </html>

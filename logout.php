@@ -6,13 +6,14 @@ require_once __DIR__ . '/includes/mysql.php';
 require_once __DIR__ . '/includes/auth.php';
 
 start_secure_session();
+init_i18n();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     redirect_to('index.php');
 }
 
 if (!verify_csrf($_POST['_csrf'] ?? null)) {
-    flash_set('error', 'Invalid logout request.');
+    flash_set('error', __('auth.invalid_logout'));
     redirect_to('index.php');
 }
 
@@ -30,5 +31,5 @@ if ($config !== null) {
 }
 
 destroy_secure_session();
-flash_set('info', 'You have been signed out safely.');
+flash_set('info', __('auth.signed_out'));
 redirect_to('login.php');

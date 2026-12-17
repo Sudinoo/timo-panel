@@ -14,29 +14,38 @@ $totalPages = max(1, (int)ceil($total / max(1, $perPage)));
 <section class="card">
   <div class="card-header">
     <div>
-      <h2 class="card-title">Verified Bot Users (<?= e(number_format($total)) ?>)</h2>
-      <p class="card-sub">Search by Telegram ID, phone number, username, or Persian/English name.</p>
+      <h2 class="card-title"><?= e(__('users.title', ['count' => number_format($total)])) ?></h2>
+      <p class="card-sub"><?= e(__('users.subtitle')) ?></p>
     </div>
-    <form class="inline-form" method="post" action="<?= e(app_url('index.php?tab=users')) ?>">
-      <?= csrf_field() ?>
-      <input type="hidden" name="action" value="export_csv">
-      <button class="btn btn-sm" type="submit">Export CSV</button>
-    </form>
+    <div class="actions-row">
+      <form class="inline-form" method="post" action="<?= e(app_url('index.php?tab=users')) ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="export_xlsx">
+        <input type="hidden" name="q" value="<?= e($search) ?>">
+        <button class="btn btn-primary btn-sm" type="submit"><?= e(__('btn.export_excel')) ?></button>
+      </form>
+      <form class="inline-form" method="post" action="<?= e(app_url('index.php?tab=users')) ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="export_csv">
+        <input type="hidden" name="q" value="<?= e($search) ?>">
+        <button class="btn btn-sm" type="submit"><?= e(__('btn.export_csv')) ?></button>
+      </form>
+    </div>
   </div>
 
   <div class="toolbar">
     <form class="search-form" method="get" action="<?= e(app_url('index.php')) ?>">
       <input type="hidden" name="tab" value="users">
-      <input class="input" style="max-width: 300px;" type="search" name="q" value="<?= e($search) ?>" placeholder="Search phone, @username, name, ID..." dir="auto">
-      <select class="select" style="max-width: 190px;" name="sort">
-        <option value="verified_at.desc" <?= $sort === 'verified_at.desc' ? 'selected' : '' ?>>Newest Verified</option>
-        <option value="verified_at.asc" <?= $sort === 'verified_at.asc' ? 'selected' : '' ?>>Oldest Verified</option>
-        <option value="created_at.desc" <?= $sort === 'created_at.desc' ? 'selected' : '' ?>>Newest Created</option>
-        <option value="telegram_id.desc" <?= $sort === 'telegram_id.desc' ? 'selected' : '' ?>>Highest Telegram ID</option>
+      <input class="input" id="timo-users-search" style="max-width: 300px;" type="search" name="q" value="<?= e($search) ?>" placeholder="<?= e(__('users.search_placeholder')) ?>" dir="auto">
+      <select class="select" style="max-width: 200px;" name="sort">
+        <option value="verified_at.desc" <?= $sort === 'verified_at.desc' ? 'selected' : '' ?>><?= e(__('users.sort_verified_desc')) ?></option>
+        <option value="verified_at.asc" <?= $sort === 'verified_at.asc' ? 'selected' : '' ?>><?= e(__('users.sort_verified_asc')) ?></option>
+        <option value="created_at.desc" <?= $sort === 'created_at.desc' ? 'selected' : '' ?>><?= e(__('users.sort_created_desc')) ?></option>
+        <option value="telegram_id.desc" <?= $sort === 'telegram_id.desc' ? 'selected' : '' ?>><?= e(__('users.sort_tg_id_desc')) ?></option>
       </select>
-      <button class="btn btn-primary btn-sm" type="submit">Search</button>
+      <button class="btn btn-primary btn-sm" type="submit"><?= e(__('users.btn_search')) ?></button>
       <?php if ($search !== ''): ?>
-        <a class="btn btn-sm" href="<?= e(app_url('index.php?tab=users')) ?>">Reset</a>
+        <a class="btn btn-sm" href="<?= e(app_url('index.php?tab=users')) ?>"><?= e(__('users.btn_reset')) ?></a>
       <?php endif; ?>
     </form>
   </div>
@@ -45,17 +54,17 @@ $totalPages = max(1, (int)ceil($total / max(1, $perPage)));
     <table>
       <thead>
         <tr>
-          <th>Telegram ID</th>
-          <th>User</th>
-          <th>Username</th>
-          <th>Phone (E.164)</th>
-          <th>Verified At</th>
-          <th>Actions</th>
+          <th><?= e(__('users.col_tg_id')) ?></th>
+          <th><?= e(__('users.col_name')) ?></th>
+          <th><?= e(__('users.col_username')) ?></th>
+          <th><?= e(__('users.col_phone')) ?></th>
+          <th><?= e(__('users.col_verified_at')) ?></th>
+          <th><?= e(__('users.col_actions')) ?></th>
         </tr>
       </thead>
       <tbody>
         <?php if (empty($rows)): ?>
-          <tr><td colspan="6" class="kpi-label">No matching users found.</td></tr>
+          <tr><td colspan="6" class="empty-cell"><?= e(__('users.empty')) ?></td></tr>
         <?php else: ?>
           <?php foreach ($rows as $u): ?>
             <?php
@@ -64,24 +73,24 @@ $totalPages = max(1, (int)ceil($total / max(1, $perPage)));
               $uname = trim((string)($u['username'] ?? ''));
             ?>
             <tr>
-              <td class="mono"><?= e($tgId) ?></td>
-              <td dir="auto"><?= e($fullName !== '' ? $fullName : '—') ?></td>
-              <td class="mono"><?= $uname !== '' ? '@' . e($uname) : '—' ?></td>
-              <td class="mono"><?= e((string)($u['phone_number'] ?? '')) ?></td>
-              <td class="mono"><?= e(format_timestamp((string)($u['verified_at'] ?? ''), $timezone)) ?></td>
+              <td class="mono" dir="ltr"><?= e($tgId) ?></td>
+              <td dir="auto"><?= e($fullName !== '' ? $fullName : __('common.dash')) ?></td>
+              <td class="mono" dir="ltr"><?= $uname !== '' ? '@' . e($uname) : e(__('common.dash')) ?></td>
+              <td class="mono" dir="ltr"><?= e((string)($u['phone_number'] ?? '')) ?></td>
+              <td class="mono" dir="ltr"><?= e(format_timestamp((string)($u['verified_at'] ?? ''), $timezone)) ?></td>
               <td>
                 <div class="actions-row">
                   <form class="inline-form" method="post" action="<?= e(app_url('index.php?tab=users')) ?>">
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="send_test_video">
                     <input type="hidden" name="telegram_id" value="<?= e($tgId) ?>">
-                    <button class="btn btn-sm" type="submit">Send Video</button>
+                    <button class="btn btn-sm" type="submit"><?= e(__('users.btn_send_video')) ?></button>
                   </form>
-                  <form class="inline-form" method="post" action="<?= e(app_url('index.php?tab=users')) ?>" data-confirm="Remove user <?= e($tgId) ?> from Supabase? They will be asked to re-verify on next /start.">
+                  <form class="inline-form" method="post" action="<?= e(app_url('index.php?tab=users')) ?>" data-confirm="<?= e(__('msg.confirm_delete', ['id' => $tgId])) ?>">
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="delete_user">
                     <input type="hidden" name="telegram_id" value="<?= e($tgId) ?>">
-                    <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                    <button class="btn btn-danger btn-sm" type="submit"><?= e(__('users.btn_delete')) ?></button>
                   </form>
                 </div>
               </td>
@@ -93,13 +102,13 @@ $totalPages = max(1, (int)ceil($total / max(1, $perPage)));
   </div>
 
   <div class="pagination">
-    <span>Page <?= e((string)$page) ?> of <?= e((string)$totalPages) ?> (<?= e(number_format($total)) ?> total)</span>
+    <span><?= e(__('users.pagination_summary', ['page' => (string)$page, 'total_pages' => (string)$totalPages, 'total' => number_format($total)])) ?></span>
     <div class="actions-row">
       <?php if ($page > 1): ?>
-        <a class="btn btn-sm" href="<?= e(app_url('index.php?tab=users&q=' . rawurlencode($search) . '&sort=' . rawurlencode($sort) . '&page=' . ($page - 1))) ?>">Previous</a>
+        <a class="btn btn-sm" href="<?= e(app_url('index.php?tab=users&q=' . rawurlencode($search) . '&sort=' . rawurlencode($sort) . '&page=' . ($page - 1))) ?>"><?= e(__('users.btn_prev')) ?></a>
       <?php endif; ?>
       <?php if ($page < $totalPages): ?>
-        <a class="btn btn-sm" href="<?= e(app_url('index.php?tab=users&q=' . rawurlencode($search) . '&sort=' . rawurlencode($sort) . '&page=' . ($page + 1))) ?>">Next</a>
+        <a class="btn btn-sm" href="<?= e(app_url('index.php?tab=users&q=' . rawurlencode($search) . '&sort=' . rawurlencode($sort) . '&page=' . ($page + 1))) ?>"><?= e(__('users.btn_next')) ?></a>
       <?php endif; ?>
     </div>
   </div>

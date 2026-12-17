@@ -5,9 +5,9 @@ declare(strict_types=1);
 ?>
 <div class="two-col">
   <section class="card card-pad">
-    <h2 class="card-title">Add or Update Auto-Reply Rule</h2>
+    <h2 class="card-title"><?= e(__('replies.form_title')) ?></h2>
     <p class="card-sub" style="margin-bottom: 16px;">
-      Matches incoming user chat text (after phone verification) and replies with Persian text or a Telegram channel video/post.
+      <?= e(__('replies.form_sub')) ?>
     </p>
 
     <form method="post" action="<?= e(app_url('index.php?tab=replies')) ?>">
@@ -15,62 +15,62 @@ declare(strict_types=1);
       <input type="hidden" name="action" value="save_reply">
 
       <div class="form-group">
-        <label class="form-label" for="keyword">Trigger Keyword (Persian or English)</label>
-        <input class="input" id="keyword" name="keyword" type="text" required dir="auto" placeholder="e.g. قیمت or آموزش">
+        <label class="form-label" for="keyword"><?= e(__('replies.keyword_label')) ?></label>
+        <input class="input" id="keyword" name="keyword" type="text" required dir="auto" placeholder="<?= e(__('replies.keyword_placeholder')) ?>">
       </div>
 
       <div class="form-grid">
         <div class="form-group">
-          <label class="form-label" for="match_type">Match Type</label>
+          <label class="form-label" for="match_type"><?= e(__('replies.match_type_label')) ?></label>
           <select class="select" id="match_type" name="match_type">
-            <option value="exact">Exact Match</option>
-            <option value="contains">Contains Keyword</option>
+            <option value="exact"><?= e(__('replies.match_exact')) ?></option>
+            <option value="contains"><?= e(__('replies.match_contains')) ?></option>
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label" for="reply_type_select">Reply Type</label>
+          <label class="form-label" for="reply_type_select"><?= e(__('replies.reply_type_label')) ?></label>
           <select class="select" id="reply_type_select" name="reply_type">
-            <option value="text">Text Message</option>
-            <option value="channel_post">Channel Post / Video (t.me/...)</option>
+            <option value="text"><?= e(__('replies.type_text')) ?></option>
+            <option value="channel_post"><?= e(__('replies.type_channel_post')) ?></option>
           </select>
         </div>
       </div>
 
       <div class="form-group" id="channel_post_group" style="display: none;">
-        <label class="form-label" for="channel_post_url">Telegram Channel Post Link</label>
-        <input class="input mono" id="channel_post_url" name="channel_post_url" type="text" placeholder="https://t.me/timovid/2">
-        <span class="help-text">Supports https://t.me/channel/123 or @channel/123</span>
+        <label class="form-label" for="channel_post_url"><?= e(__('replies.post_url_label')) ?></label>
+        <input class="input mono" dir="ltr" id="channel_post_url" name="channel_post_url" type="text" placeholder="https://t.me/timovid/2">
+        <span class="help-text"><?= e(__('replies.post_url_help')) ?></span>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="reply_text">Reply Text or Optional Video Caption</label>
-        <textarea class="textarea" id="reply_text" name="reply_text" dir="auto" placeholder="متن پاسخ خودکار برای کاربر..."></textarea>
+        <label class="form-label" for="reply_text"><?= e(__('replies.reply_text_label')) ?></label>
+        <textarea class="textarea" id="reply_text" name="reply_text" dir="auto" placeholder="<?= e(__('replies.reply_text_placeholder')) ?>"></textarea>
       </div>
 
-      <button class="btn btn-primary" type="submit">Save Auto-Reply Rule</button>
+      <button class="btn btn-primary" type="submit"><?= e(__('replies.btn_save')) ?></button>
     </form>
   </section>
 
   <section class="card">
     <div class="card-header">
       <div>
-        <h2 class="card-title">Configured Rules (<?= e((string)count($replies)) ?>)</h2>
-        <p class="card-sub">Synced live with Supabase public.auto_replies</p>
+        <h2 class="card-title"><?= e(__('replies.list_title', ['count' => (string)count($replies)])) ?></h2>
+        <p class="card-sub"><?= e(__('replies.list_sub')) ?></p>
       </div>
     </div>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Keyword</th>
-            <th>Response</th>
-            <th>Status</th>
-            <th>Actions</th>
+            <th><?= e(__('replies.col_keyword')) ?></th>
+            <th><?= e(__('replies.col_response')) ?></th>
+            <th><?= e(__('replies.col_status')) ?></th>
+            <th><?= e(__('replies.col_actions')) ?></th>
           </tr>
         </thead>
         <tbody>
           <?php if (empty($replies)): ?>
-            <tr><td colspan="4" class="kpi-label">No auto-reply rules configured yet.</td></tr>
+            <tr><td colspan="4" class="empty-cell"><?= e(__('replies.empty')) ?></td></tr>
           <?php else: ?>
             <?php foreach ($replies as $r): ?>
               <?php
@@ -79,25 +79,28 @@ declare(strict_types=1);
                 $replyType = (string)($r['reply_type'] ?? 'text');
                 $srcChat = (string)($r['source_chat'] ?? '');
                 $srcMsg = (string)($r['source_message_id'] ?? '');
+                $matchRaw = (string)($r['match_type'] ?? 'exact');
+                $matchLabel = $matchRaw === 'contains' ? __('replies.match_contains') : __('replies.match_exact');
               ?>
               <tr>
                 <td>
-                  <div dir="auto" style="font-weight: 600;"><?= e((string)($r['keyword'] ?? '')) ?></div>
-                  <div class="kpi-label mono"><?= e((string)($r['match_type'] ?? 'exact')) ?></div>
+                  <div class="cell-primary" dir="auto"><?= e((string)($r['keyword'] ?? '')) ?></div>
+                  <div class="cell-sub"><?= e($matchLabel) ?></div>
                 </td>
                 <td dir="auto">
                   <?php if ($replyType === 'channel_post' && $srcChat !== ''): ?>
-                    <span class="tag mono"><?= e($srcChat) ?> #<?= e($srcMsg) ?></span>
+                    <div class="code-key" dir="ltr"><?= e($srcChat) ?> #<?= e($srcMsg) ?></div>
                   <?php endif; ?>
                   <?php if (!empty($r['reply_text'])): ?>
-                    <div style="margin-top: 4px; max-width: 260px; word-break: break-word;">
+                    <div style="margin-top: 2px; max-width: 260px; word-break: break-word;">
                       <?= e(mb_strimwidth((string)$r['reply_text'], 0, 120, '...', 'UTF-8')) ?>
                     </div>
                   <?php endif; ?>
                 </td>
                 <td>
-                  <span class="tag <?= $isActive ? 'tag-ok' : 'tag-warn' ?>">
-                    <?= $isActive ? 'Active' : 'Paused' ?>
+                  <span class="status-inline <?= $isActive ? 'status-inline--ok' : 'status-inline--warn' ?>">
+                    <span class="status-dot <?= $isActive ? 'status-dot--ok' : 'status-dot--warn' ?>"></span>
+                    <span><?= e($isActive ? __('common.active') : __('common.paused')) ?></span>
                   </span>
                 </td>
                 <td>
@@ -107,13 +110,13 @@ declare(strict_types=1);
                       <input type="hidden" name="action" value="toggle_reply">
                       <input type="hidden" name="rule_id" value="<?= e((string)$id) ?>">
                       <input type="hidden" name="next_active" value="<?= $isActive ? '0' : '1' ?>">
-                      <button class="btn btn-sm" type="submit"><?= $isActive ? 'Pause' : 'Enable' ?></button>
+                      <button class="btn btn-sm" type="submit"><?= e($isActive ? __('replies.btn_pause') : __('replies.btn_enable')) ?></button>
                     </form>
-                    <form class="inline-form" method="post" action="<?= e(app_url('index.php?tab=replies')) ?>" data-confirm="Delete auto-reply rule '<?= e((string)($r['keyword'] ?? '')) ?>'?">
+                    <form class="inline-form" method="post" action="<?= e(app_url('index.php?tab=replies')) ?>" data-confirm="<?= e(__('replies.confirm_delete', ['keyword' => (string)($r['keyword'] ?? '')])) ?>">
                       <?= csrf_field() ?>
                       <input type="hidden" name="action" value="delete_reply">
                       <input type="hidden" name="rule_id" value="<?= e((string)$id) ?>">
-                      <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                      <button class="btn btn-danger btn-sm" type="submit"><?= e(__('replies.btn_delete')) ?></button>
                     </form>
                   </div>
                 </td>
